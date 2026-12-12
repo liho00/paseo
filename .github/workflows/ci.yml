@@ -39,8 +39,8 @@ jobs:
           - { replica: 2, mode: concurrent }
           - { replica: 3, mode: concurrent }
           - { replica: 4, mode: concurrent }
-          - { replica: 5, mode: serial }
-          - { replica: 6, mode: serial }
+          - { replica: 5, mode: concurrent }
+          - { replica: 6, mode: concurrent }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -51,6 +51,10 @@ jobs:
       - run: npx playwright install chromium
       - run: npm run build:app-deps
       - run: node .github/diag/patch.mjs
+      - name: Chromium verbose logging
+        run: |
+          sed -i 's|"--enable-unsafe-swiftshader",|"--enable-unsafe-swiftshader", "--enable-logging=stderr", "--v=0", "--vmodule=websocket_channel=3,websocket_impl=3,websocket=3,websocket_connector_impl=3,websocket_stream=2,network_context=2,network_service=2,render_process_host_impl=2,render_frame_host_impl=1,web_socket_channel_impl=3,websocket_channel_impl=3",|' packages/app/vitest.config.ts
+          grep -n "enable-logging" packages/app/vitest.config.ts
       - if: matrix.mode == 'serial'
         run: sed -i 's/const CI_BROWSER_CONCURRENCY = 2;/const CI_BROWSER_CONCURRENCY = 1;/' packages/app/scripts/run-tests.mjs && grep -n "CI_BROWSER_CONCURRENCY =" packages/app/scripts/run-tests.mjs
       - name: Run app unit tests
